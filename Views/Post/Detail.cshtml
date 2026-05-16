@@ -1,0 +1,116 @@
+﻿@model Post
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<style>
+    .content-warper {
+        padding: 20px;
+        max-width: 800px;
+        margin: auto;
+        font-family: sans-serif
+    }
+    .feature-image{
+        width: 100%:500px;
+        height: auto;
+        object-fit:cover;
+        margin-bottom:20px; 
+    }
+</style>
+@if (User.IsInRole("Admin"))
+{
+    <div class="text-end">
+        <a class="btn btn-secondary my-3 " asp-controller="Post " asp-action="Edit" asp-route-id="@Model.Id">Edit Post</a>
+        <a class="btn btn-secondary my-3 " asp-controller="Post " asp-action="Edit" asp-route-id="@Model.Id">Delete</a>
+        <a class="btn btn-danger my-3 mx-3">Delete Post</a>
+    </div>
+}
+<div class="content-wrapper " >
+    <h1>@Model.Title</h1>
+    <p>
+        <span class="badge bg-primary">By:</span> @Model.Author |
+        <span class="badge bg-primary">Published on</span>
+        @Model. publishDate.ToString("MMM dd, yyyy")
+    </p>
+    <p><span class="bdg bdg-secondary">Category</span>@Model.Category.Name</p>
+    <img src ="@Model.FeatureImagePath" alt="@Model.Title" class="feature-image"/>
+    <hr/>
+    <div>@Html.Raw(Model.Content)</div>
+
+    @if(Model.Comments.Any())
+    {
+        <div id="commentSection" > 
+           @foreach(var comment in Model.Comments)
+            {  <div class="card mb-3 shadow-sm">
+                <div class="card-body">
+                <h5 class="card-title">@comment.Name</h5>
+                <p class="card-text text-muted">@comment.CommentData.ToString("MMM dd, yyy")</p>
+                <h5 class="card-text text-muted">@comment.Content</h5>
+               </div>
+                </div>
+             }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">No comments yet.Be the first.Comment</p>
+    }
+    @if (User.Identity.IsAuthenticated)
+    {
+        <h4>Add Comment</h4>
+        <form>
+            <div class="form-group">
+            <label for="UserName">Name</label>
+            <input for="UserName" name="UserName" required class="form-control" />
+        </div>
+        <div class="form-group">
+            <label for="Content">Content</label>
+             <textarea id="Content" name="Content" rows="3" class="form-control"></textarea>
+        </div>
+        <button type="submit" class= "btn btn-primary" mt-2 p-2>SubmitComment</button>
+    </form>
+    }
+</div>
+@section Scripts{
+    <script>
+       $(document).ready(function){
+       $("commentfrom").on('submit',function(event))
+          event.preventDefault();         
+          var userName = $('#Username').val();
+          var content = $('#Content').val();
+          var postId=@Model.Id;
+
+          $.ajax({
+              //https:localhost:7036/Post/AddComment
+          url: '@Url.Action("AddComment","Post")'
+          type: 'Post',
+          contentType: 'application/json',
+          data:Json.stringiyfy({
+
+                Name:userName,
+                Content:content,
+                 PostId:postId
+          })
+          success :function(response ){
+              $("#commentForm")[0].reset();
+             $("#commentSection").append( 
+                 '
+                 <div class="card mb-3 shadow-sm">
+                 <div class="card-body">
+                 <h5 class="card-title">${response.userName}</h5>
+                  <p class="card-text text-muted">{response.commentData}</p>
+                  <h5 class="card-text text-muted">{response.content}</h5>
+                </div>
+                </div>
+
+                 '
+             )
+          }
+          })
+
+       }
+
+
+    </script>
+}
